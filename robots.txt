@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jqlts1.github.io/win-runtime-diagnostics/sitemap.xml

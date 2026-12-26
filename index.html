@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows Runtime &amp; DLL Diagnostic Command Builder (PowerShell / Winget)</title>
+  <meta name="description" content="Free open-source PowerShell and Winget command builder to diagnose Windows 10/11 Visual C++, DirectX, 0xc000007b, and missing DLL errors safely with Authenticode digital signature verification." />
+  <meta name="robots" content="index, follow" />
+  <meta name="referrer" content="origin-when-cross-origin" />
+  <link rel="canonical" href="https://jqlts1.github.io/win-runtime-diagnostics/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Windows Runtime & DLL Diagnostic Command Builder",
+    "url": "https://jqlts1.github.io/win-runtime-diagnostics/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Interactive PowerShell, Winget, SFC/DISM, and Authenticode digital signature verification command generator for Windows runtime troubleshooting."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --code-bg: #020617;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+    h1 { font-size: 1.85rem; margin: 0 0 0.6rem; line-height: 1.25; }
+    h2 { font-size: 1.3rem; margin: 2.2rem 0 0.8rem; color: #e2e8f0; }
+    p { margin: 0.5rem 0; color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+      margin-bottom: 1.5rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; color: #cbd5e1; }
+    select, input {
+      width: 100%;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.92rem;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      margin: 0.6rem 0;
+    }
+    .btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #0369a1; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.6rem; }
+    th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: #cbd5e1; background: rgba(2, 6, 23, 0.45); }
+    td { color: var(--muted); }
+    code { background: rgba(2, 6, 23, 0.7); padding: 0.15rem 0.4rem; border-radius: 4px; color: #bae6fd; font-size: 0.85em; }
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .lang-box {
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .lang-box h3 { margin: 0 0 0.5rem; font-size: 1rem; color: var(--text); }
+    .lang-box ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.88rem; }
+    .lang-box li { margin-bottom: 0.4rem; }
+    footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--border); font-size: 0.83rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">Open-Source Windows Sysadmin Utility · MIT</span>
+      <h1>Windows Runtime &amp; DLL Diagnostic Command Builder</h1>
+      <p>Generate safe, copy-ready PowerShell &amp; Winget commands to diagnose missing Visual C++, Universal CRT, DirectX, and application SDK errors on Windows 10/11—without copying untrusted binaries into <code>System32</code>.</p>
+    </header>
+
+    <section class="card" aria-labelledby="builder-heading">
+      <h2 id="builder-heading" style="margin-top:0">1. Interactive PowerShell Repair &amp; Verification Script</h2>
+      <div class="controls">
+        <div>
+          <label for="scenario">Error / Faulting Module Scenario</label>
+          <select id="scenario">
+            <option value="vc140">vcruntime140.dll / msvcp140.dll (VC++ 2015–2022)</option>
+            <option value="07b">0xc000007b Architecture Mismatch (x86 vs x64)</option>
+            <option value="ucrt">api-ms-win-crt-runtime-l1-1-0.dll (Universal CRT)</option>
+            <option value="dx">d3d11.dll / d3dx9_43.dll / d3drm.dll (DirectX)</option>
+            <option value="vb">msvbvm50.dll / msvbvm60.dll (Legacy Visual Basic 5/6)</option>
+            <option value="discord">discord_game_sdk.dll (Game Overlay / CoD Crash)</option>
+          </select>
+        </div>
+        <div>
+          <label for="dllpath">Optional Local DLL Path to Verify Signature &amp; Hash</label>
+          <input id="dllpath" type="text" value="C:\Windows\System32\vcruntime140.dll" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <span id="hint" style="font-size:0.86rem;color:var(--ok);">Recommended: Install both x86 and x64 official Microsoft Visual C++ 2015–2022 packages.</span>
+        <button class="btn" id="copybtn" type="button">Copy PowerShell Script</button>
+      </div>
+      <pre id="scriptout"></pre>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0">2. Visual C++ &amp; Windows Runtime Reference Matrix (System32 vs SysWOW64)</h2>
+      <p>On 64-bit Windows, <strong>64-bit DLLs</strong> belong in <code>C:\Windows\System32</code> while <strong>32-bit (x86) DLLs</strong> belong in <code>C:\Windows\SysWOW64</code>. Mixing architectures triggers <code>0xc000007b</code>.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Runtime Package</th>
+            <th>Version</th>
+            <th>Key DLL Files</th>
+            <th>Official Winget ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Visual C++ 2015–2022</td>
+            <td>14.0 – 14.4x</td>
+            <td><code>vcruntime140.dll</code>, <code>vcruntime140_1.dll</code>, <code>msvcp140.dll</code>, <code>mfc140u.dll</code></td>
+            <td><code>Microsoft.VCRedist.2015+.x64</code> &amp; <code>.x86</code></td>
+          </tr>
+          <tr>
+            <td>Visual C++ 2013</td>
+            <td>12.0</td>
+            <td><code>msvcr120.dll</code>, <code>msvcp120.dll</code></td>
+            <td><code>Microsoft.VCRedist.2013.x64</code> &amp; <code>.x86</code></td>
+          </tr>
+          <tr>
+            <td>Visual C++ 2010</td>
+            <td>10.0</td>
+            <td><code>msvcr100.dll</code>, <code>msvcp100.dll</code></td>
+            <td><code>Microsoft.VCRedist.2010.x64</code> &amp; <code>.x86</code></td>
+          </tr>
+          <tr>
+            <td>Universal C Runtime (UCRT)</td>
+            <td>Win 10/11 OS</td>
+            <td><code>ucrtbase.dll</code>, <code>api-ms-win-crt-runtime-l1-1-0.dll</code></td>
+            <td>Windows Update KB2999226 / SFC</td>
+          </tr>
+          <tr>
+            <td>Legacy VB5 / VB6 Runtime</td>
+            <td>5.0 / 6.0</td>
+            <td><code>msvbvm50.dll</code>, <code>msvbvm60.dll</code></td>
+            <td>32-bit <code>SysWOW64</code> component</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0">3. Multilingual Official Repair &amp; Signature Verification Guides</h2>
+      <p>Step-by-step documentation for verifying Authenticode digital signatures, resolving game runtime crashes, and repairing official Microsoft redistributables across regional Windows environments:</p>
+      <div class="lang-grid">
+        <div class="lang-box">
+          <h3>English Guides</h3>
+          <ul>
+            <li><a href="https://www.dllsfixer.com/">DLLsFixer — Clean Windows 10/11 Runtime &amp; DLL Repair Hub</a></li>
+            <li><a href="https://www.dllsfixer.com/guides/are-dll-download-sites-safe-verify-digital-signature">How to Verify DLL Digital Signatures &amp; SHA-256 Hashes Safely</a></li>
+            <li><a href="https://www.dllsfixer.com/guides/visual-cpp-redistributable-2015-2022-dll-errors">Fix Visual C++ 2015–2022 Redistributable Missing DLL Errors</a></li>
+            <li><a href="https://www.dllsfixer.com/guides/fix-discord-game-sdk-dll-call-of-duty-crash">Resolve Call of Duty discord_game_sdk.dll Startup Crashes</a></li>
+          </ul>
+        </div>
+        <div class="lang-box">
+          <h3>Deutsch (German)</h3>
+          <ul>
+            <li><a href="https://www.dllfilesfixer.de/">DLLFilesFixer DE — Sichere Windows DLL-Fehlerbehebung</a></li>
+            <li><a href="https://www.dllfilesfixer.de/guides/are-dll-download-sites-safe-verify-digital-signature">Digitale Signatur &amp; SHA-256 von DLL-Dateien per PowerShell prüfen</a></li>
+            <li><a href="https://www.dllfilesfixer.de/dlls/msvbvm50">msvbvm50.dll Visual Basic 5.0 Laufzeitfehler beheben</a></li>
+          </ul>
+        </div>
+        <div class="lang-box">
+          <h3>日本語 (Japanese)</h3>
+          <ul>
+            <li><a href="https://www.dll-files.jp/">DLL-Files.jp — Windows DLLエラー解決＆公式ランタイム修復ガイド</a></li>
+            <li><a href="https://www.dll-files.jp/dlls/vcruntime140">vcruntime140.dll が見つからないエラーの安全な修復手順</a></li>
+          </ul>
+        </div>
+        <div class="lang-box">
+          <h3>Español (Spanish)</h3>
+          <ul>
+            <li><a href="https://www.dll-files.es/">DLL-Files.es — Solución segura de errores DLL en Windows 10/11</a></li>
+            <li><a href="https://www.dll-files.es/dlls/msvbvm50">Reparar error de librería msvbvm50.dll con seguridad</a></li>
+          </ul>
+        </div>
+      </div>
+      <p style="margin-top:1rem;font-size:0.86rem;">Official upstream package reference: <a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist">Microsoft Learn — Latest Supported Visual C++ Redistributable Downloads</a>.</p>
+    </section>
+
+    <footer>
+      Open-source diagnostic reference hosted on GitHub Pages (<a href="https://github.com/jqlts1/win-runtime-diagnostics">Source Repository</a>) · MIT License.
+    </footer>
+  </div>
+
+  <script>
+    const scenarioEl = document.getElementById("scenario");
+    const pathEl = document.getElementById("dllpath");
+    const outEl = document.getElementById("scriptout");
+    const hintEl = document.getElementById("hint");
+    const copyBtn = document.getElementById("copybtn");
+
+    const presets = {
+      vc140: {
+        path: "C:\\Windows\\System32\\vcruntime140.dll",
+        hint: "Install both x64 and x86 VC++ 2015–2022 Redistributables via official Winget.",
+        cmd: `# 1. Install / Repair official Microsoft Visual C++ 2015-2022 (both x64 and x86)\nwinget install --id Microsoft.VCRedist.2015+.x64 --exact --accept-package-agreements\nwinget install --id Microsoft.VCRedist.2015+.x86 --exact --accept-package-agreements`
+      },
+      "07b": {
+        path: "C:\\Windows\\SysWOW64\\msvcp140.dll",
+        hint: "0xc000007b means a 32-bit/64-bit PE header mismatch. Check PE machine header below.",
+        cmd: `# 1. Inspect recent Event ID 1000 crash logs to identify the exact faulting module\nGet-WinEvent -FilterHashtable @{LogName='Application'; ID=1000} -MaxEvents 5 | Format-List TimeCreated, Message\n\n# 2. Reinstall both x86 and x64 Visual C++ runtimes\nwinget install --id Microsoft.VCRedist.2015+.x86 --exact\nwinget install --id Microsoft.VCRedist.2015+.x64 --exact`
+      },
+      ucrt: {
+        path: "C:\\Windows\\System32\\ucrtbase.dll",
+        hint: "Universal C Runtime is part of Windows 10/11 OS—repair via DISM and SFC.",
+        cmd: `# 1. Repair Windows Component Store & Universal CRT system files (Run as Administrator)\nDISM.exe /Online /Cleanup-Image /RestoreHealth\nsfc /scannow`
+      },
+      dx: {
+        path: "C:\\Windows\\System32\\d3d11.dll",
+        hint: "d3d11/d3d12 ship with Windows OS; legacy d3dx9_43.dll comes from DirectX End-User Runtime.",
+        cmd: `# 1. Verify core DirectX system files via SFC\nsfc /scannow\n\n# 2. For legacy d3drm.dll classic games, keep signed DLL in the local game folder (never overwrite System32).`
+      },
+      vb: {
+        path: "C:\\Windows\\SysWOW64\\msvbvm60.dll",
+        hint: "VB5/VB6 runtimes are 32-bit components located in C:\\Windows\\SysWOW64 on 64-bit Windows.",
+        cmd: `# 1. Check existing 32-bit VB runtime registration in SysWOW64\nTest-Path "C:\\Windows\\SysWOW64\\msvbvm60.dll"\nTest-Path "C:\\Windows\\SysWOW64\\msvbvm50.dll"`
+      },
+      discord: {
+        path: "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty HQ\\discord_game_sdk.dll",
+        hint: "Quit Discord overlay first and run Steam/Battle.net file integrity verification—never use unsigned DLLs with RICOCHET anti-cheat.",
+        cmd: `# 1. Stop conflicting Discord overlay processes before verifying game files\nGet-Process discord* -ErrorAction SilentlyContinue | Stop-Process -Force\n\n# 2. Then run 'Scan and Repair' (Battle.net) or 'Verify Integrity of Game Files' (Steam).`
+      }
+    };
+
+    function render() {
+      const p = presets[scenarioEl.value];
+      const target = pathEl.value.trim() || p.path;
+      hintEl.textContent = p.hint;
+      outEl.textContent =
+`${p.cmd}
+
+# Verify Authenticode Digital Signature & SHA-256 Hash
+$TargetDll = "${target}"
+if (Test-Path $TargetDll) {
+  Get-AuthenticodeSignature -FilePath $TargetDll | Format-List Status, SignerCertificate
+  Get-FileHash -Path $TargetDll -Algorithm SHA256 | Format-List Algorithm, Hash
+}`;
+    }
+
+    scenarioEl.addEventListener("change", () => {
+      pathEl.value = presets[scenarioEl.value].path;
+      render();
+    });
+    pathEl.addEventListener("input", render);
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(outEl.textContent);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = "Copy PowerShell Script"; }, 1800);
+    });
+    render();
+  </script>
+</body>
+</html>
